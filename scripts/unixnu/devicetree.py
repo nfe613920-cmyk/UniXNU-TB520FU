@@ -216,7 +216,10 @@ def hardware_properties(entry, handles, base=0):
             entry.strings(key)
             properties.append((key, raw))
         elif key in U32:
-            properties.append((key, struct.pack('<I', entry.scalar(key))))
+            packed = struct.pack('<I', entry.scalar(key))
+            properties.append((key, packed))
+            if key == 'phandle' and 'AAPL,phandle' not in entry.properties:
+                properties.append(('AAPL,phandle', packed))
         elif key in U64:
             cells = entry.cells(key)
             if len(cells) not in (1, 2):
