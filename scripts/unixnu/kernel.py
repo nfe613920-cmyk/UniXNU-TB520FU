@@ -6,6 +6,7 @@ import platform
 import shlex
 import shutil
 import struct
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -107,7 +108,8 @@ def linux_env(ctx):
     """
     toolchain = Path(os.environ.get('UNIXNU_TOOLCHAIN', '/opt/unixnu-linux'))
     clt, xctoolchain = toolchain / 'CommandLineTools/usr', toolchain / 'XcodeDefault.xctoolchain/usr'
-    for path in (toolchain / 'llvm/bin/clang', clt / 'bin/ld', clt / 'bin/xnu-host-cc', clt / 'libexec/migcom',
+    cross_clang = Path(os.environ.get('CROSS_CLANG', str(toolchain / 'llvm/bin/clang')))
+    for path in (cross_clang, clt / 'bin/ld', clt / 'bin/xnu-host-cc', clt / 'libexec/migcom',
                  xctoolchain / 'bin/iig', Path('/usr/bin/xcrun'), toolchain / 'bin/lzfse'):
         if not path.exists():
             raise Error(f'{path} missing; run "sudo scripts/linux/setup-toolchain.py {toolchain}"')
@@ -117,12 +119,16 @@ def linux_env(ctx):
     extra_flags = '-mllvm -disable-atexit-based-global-dtor-lowering'
     if arch == 'arm64e':
         extra_flags = f'-fptrauth-function-pointer-type-discrimination {extra_flags}'
+        probe = subprocess.run([str(cross_clang), '-target', f'{arch}-apple-ios{ios_ver}', '-mllvm', '-arm64e-kernel-abi',
+                                '-x', 'c', '-fsyntax-only', '-'], input='', text=True, capture_output=True)
+        if probe.returncode == 0:
+            extra_flags = f'-mllvm -arm64e-kernel-abi {extra_flags}'
     return {'PATH': os.pathsep.join([str(clt / 'bin'), str(toolchain / 'bin'), os.environ.get('PATH', '')]),
             'LC_ALL': 'C', 'CLT_PREFIX': str(clt), 'XCTOOLCHAIN_PREFIX': str(xctoolchain),
             'XNU_TOOLCHAIN_BIN': f'{clt / "bin"} {xctoolchain / "bin"}',
             'UNIXNU_SDKROOT': str(fakeroot), 'UNIXNU_SDK_VERSION': ios_ver,
             'UNIXNU_PLATFORM_PATH': str(fakeroot / 'Platforms/iPhoneOS.platform'),
-            'CROSS_CLANG': str(toolchain / 'llvm/bin/clang'), 'DARWIN_TRIPLE': f'{arch}-apple-ios{ios_ver}',
+            'CROSS_CLANG': str(cross_clang), 'DARWIN_TRIPLE': f'{arch}-apple-ios{ios_ver}',
             'CROSS_EXTRA_FLAGS': extra_flags,
             'CCC_OVERRIDE_OPTIONS': '# +-Wno-missing-designated-field-initializers +-Wno-unused-but-set-global'}
 
