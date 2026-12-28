@@ -17,7 +17,34 @@
   English | <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-# UniXNU
+# UniXNU-TB520FU · Framework development
+
+This branch carries the shared Linux / WSL2 build changes for macOS 27.3 (`26C5035r`) on Lenovo TB520FU (`lapis`, SM8650). **Start with the [support matrix and build guide](https://github.com/nfe613920-cmyk/UniXNU-TB520FU/blob/main/README.md).** The tested pair uses framework `3de9aa3` and [device `88a410c`](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/tree/88a410cbdda511466cc20c1f9eeb80fcc07a5a2f).
+
+## Where to contribute
+
+| Task | Entry points |
+| --- | --- |
+| Linux setup and XNU source preparation | [setup-toolchain.py](scripts/linux/setup-toolchain.py) · [prepare-xnu.py](scripts/linux/prepare-xnu.py) |
+| arm64e compilation and device tree generation | [kernel.py](scripts/unixnu/kernel.py) · [devicetree.py](scripts/unixnu/devicetree.py) |
+| Payload arguments and runtime packaging | [payload.py](scripts/unixnu/payload.py) · [addon-add-dir.py](scripts/addon-add-dir.py) |
+| Display, input, sound, sensors, USB and power | [Device dev](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/tree/dev) under `board.toml`, `package/` and `patches/` |
+
+## Preflight
+
+Use the Bash environment from the guide. Point `CROSS_CLANG` at a Clang supporting the arm64e kernel ABI, `UNIXNU_DEVICE` at the device checkout and `CFG` at your private configuration. Keep outputs outside both repositories.
+
+```bash
+cd "$F"
+test -x "$CROSS_CLANG" && test -s "$CFG"
+git rev-parse HEAD
+git -C "$UNIXNU_DEVICE" rev-parse HEAD
+./unixnu status --json --os macos-27.3-26C5035r --config "$CFG"
+```
+
+For shared changes, include affected profiles, test results and both revisions. Keep local paths, identifiers, keys, firmware and images private.
+
+## Upstream framework
 
 Run iOS and macOS on non-Apple ARM64 hardware through UEFI. UniXNU provides the shared build system, OS profiles, XNU patches, UEFI loader, and reusable driver components across SoCs and devices.
 

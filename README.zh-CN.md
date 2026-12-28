@@ -19,7 +19,34 @@
   <a href="README.md">English</a> | 简体中文
 </p>
 
-# UniXNU
+# UniXNU-TB520FU · 框架开发分支
+
+这里维护 Lenovo TB520FU（`lapis`，SM8650）在 Linux / WSL2 上构建 macOS 27.3（`26C5035r`）所需的共享工具。**从 [功能表和完整构建教程](https://github.com/nfe613920-cmyk/UniXNU-TB520FU/blob/main/README.zh-CN.md) 开始。** 复现实测组合使用框架 `3de9aa3` 和 [设备仓 `88a410c`](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/tree/88a410cbdda511466cc20c1f9eeb80fcc07a5a2f)。
+
+## 改动应该放在哪里
+
+| 工作 | 入口 |
+| --- | --- |
+| Linux 工具安装、XNU 源码准备 | [setup-toolchain.py](scripts/linux/setup-toolchain.py) · [prepare-xnu.py](scripts/linux/prepare-xnu.py) |
+| arm64e 编译、设备树生成 | [kernel.py](scripts/unixnu/kernel.py) · [devicetree.py](scripts/unixnu/devicetree.py) |
+| 镜像参数、运行时打包 | [payload.py](scripts/unixnu/payload.py) · [addon-add-dir.py](scripts/addon-add-dir.py) |
+| 面板、输入、音频、传感器、USB、电源 | [设备仓 dev](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/tree/dev) 的 `board.toml`、`package/` 和 `patches/` |
+
+## 开发前检查
+
+在已经按教程设置环境的 Bash 中运行。确认 `CROSS_CLANG` 指向支持 arm64e 内核 ABI 的 Clang。`UNIXNU_DEVICE` 指向独立设备仓，`CFG` 指向个人配置，构建输出留在仓库外。
+
+```bash
+cd "$F"
+test -x "$CROSS_CLANG" && test -s "$CFG"
+git rev-parse HEAD
+git -C "$UNIXNU_DEVICE" rev-parse HEAD
+./unixnu status --json --os macos-27.3-26C5035r --config "$CFG"
+```
+
+通用改动请附上受影响的配置、测试结果和两仓版本。不要提交本机路径、设备身份、密钥、固件或镜像。
+
+## 上游框架
 
 通过 UEFI 在非 Apple ARM64 硬件上运行 iOS 与 macOS。UniXNU 提供共享构建工具、OS 配置、XNU 补丁、UEFI 启动加载器和跨 SoC/设备可复用驱动组件。
 
