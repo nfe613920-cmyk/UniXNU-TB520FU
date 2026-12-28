@@ -21,6 +21,8 @@
 
 This branch carries the shared Linux / WSL2 build changes for macOS 27.3 (`26C5035r`) on Lenovo TB520FU (`lapis`, SM8650). **Start with the [support matrix and build guide](https://github.com/nfe613920-cmyk/UniXNU-TB520FU/blob/main/README.md).** The tested pair uses framework `3de9aa3` and [device `88a410c`](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/tree/88a410cbdda511466cc20c1f9eeb80fcc07a5a2f).
 
+Use [matching framework and device branches](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/blob/dev/BUILD.md) and run `./build-tb520fu.sh dev` from the workspace root. Main uses RELEASE firmware. Dev uses DEBUG firmware with USB debugging. Both use DEVELOPMENT XNU with `CONFIG_XNU_ARM64_16K_PAGES=y`. These builds still need hardware testing.
+
 ## Where to contribute
 
 | Task | Entry points |

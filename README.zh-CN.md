@@ -23,6 +23,8 @@
 
 这里维护 Lenovo TB520FU（`lapis`，SM8650）在 Linux / WSL2 上构建 macOS 27.3（`26C5035r`）所需的共享工具。**从 [功能表和完整构建教程](https://github.com/nfe613920-cmyk/UniXNU-TB520FU/blob/main/README.zh-CN.md) 开始。** 复现实测组合使用框架 `3de9aa3` 和 [设备仓 `88a410c`](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/tree/88a410cbdda511466cc20c1f9eeb80fcc07a5a2f)。
 
+按[双版本说明](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/blob/dev/BUILD.md)准备匹配的框架与设备分支，在工程根目录执行 `./build-tb520fu.sh dev`。main 使用 RELEASE 固件，dev 使用 DEBUG 固件并保留 USB 调试。两版均沿用 DEVELOPMENT XNU 和 `CONFIG_XNU_ARM64_16K_PAGES=y`，新镜像尚未实机验证。
+
 ## 改动应该放在哪里
 
 | 工作 | 入口 |

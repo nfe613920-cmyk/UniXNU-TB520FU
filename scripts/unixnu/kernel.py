@@ -312,7 +312,7 @@ def build(ctx, modules):
     framework = ctx.tree / '.cache/fakeroot/System/Library/Frameworks/Kernel.framework/Versions/A'
     headers_ready = any((framework / directory / 'kern/clock.h').is_file()
                         for directory in ('Headers', 'PrivateHeaders'))
-    if not record.is_file() or not headers_ready:
+    if not record.is_file() or not headers_ready or not (obj_dir / 'link.filelist').is_file():
         # The archive builders and the boot progress layer read compile records of the XNU build, which only an earlier
         # pass leaves behind. A first build from scratch therefore runs one pass without them; XNU_BOOTSTRAP makes it
         # skip the archive checks and link without the archives, so it stops at the link and only the records are
