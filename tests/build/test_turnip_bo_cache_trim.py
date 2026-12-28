@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Host ASan+UBSan qualification of M6.4 Turnip BO cache eviction, LRU cap, idle timer, and teardown safety."""
 from pathlib import Path
+import os
+import sys
 import subprocess
 import tempfile
 import unittest
@@ -184,7 +186,7 @@ int main(void) {
 
    // 4. Teardown safety: schedule timer, clear darwin_stats_state & free retire BEFORE callback fires -> zero UAF!
    dispatch_after_f(dispatch_time(DISPATCH_TIME_NOW, 30LL * NSEC_PER_MSEC),
-                    dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), retire, idle_cb_fast);
+                    dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), retire, idle_cb_fast);
    pthread_mutex_lock(&darwin_stats_lock);
    darwin_stats_state = NULL;
    pthread_mutex_unlock(&darwin_stats_lock);
@@ -205,9 +207,14 @@ class TurnipBoCacheTrimTest(unittest.TestCase):
             src = Path(td) / 'test_bo_cache.c'
             exe = Path(td) / 'test_bo_cache'
             src.write_text(C_HARNESS)
+            flags = []
+            if sys.platform.startswith('linux'):
+                prefix = Path(os.environ.get('UNIXNU_TOOLCHAIN', '/opt/unixnu-linux')) / 'CommandLineTools/usr/libdispatch'
+                flags = ['-I', str(prefix / 'include'), '-L', str(prefix / 'lib'),
+                         f'-Wl,-rpath,{prefix / "lib"}', '-ldispatch', '-pthread']
             subprocess.run([
                 '/usr/bin/clang', '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined',
-                '-fno-sanitize-recover=all', str(src), '-o', str(exe)
+                '-fno-sanitize-recover=all', str(src), '-o', str(exe), *flags
             ], check=True)
             res = subprocess.run([str(exe)], check=True, capture_output=True, text=True)
             self.assertIn('PASS: M6.4 Turnip BO cache trim', res.stdout)
