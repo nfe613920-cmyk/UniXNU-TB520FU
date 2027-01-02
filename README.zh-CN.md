@@ -24,13 +24,17 @@
 
 联想 Yoga Tab Plus / YOGA Pad Pro（`lapis`）已能从内置 UFS 启动到 macOS 桌面。实测平台为 **SM8650 · Adreno 750v2 · 天马 2944 × 1840 · 120 Hz**，系统为 `26C5035r`。其他面板、固件和系统版本需单独验证。
 
-[功能可用性](#功能可用性) · [开发者构建教程](#开发者构建教程) · [框架 dev](https://github.com/nfe613920-cmyk/UniXNU-TB520FU/tree/dev) · [设备驱动](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/tree/dev)
+[功能可用性](#功能可用性) · [开发者构建教程](#开发者构建教程) · [设备仓 dev](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/tree/dev)
 
-> **开发版。** 休眠后插电可能整晚无法充电。打开或自动恢复「天气」可能导致整机失联，下面的测试配置限制其启动。请先备份，勿在主力设备上测试。
+**dev · B-221**　框架 [4732fa2](https://github.com/nfe613920-cmyk/UniXNU-TB520FU/commit/4732fa2) 搭配设备 [12362e9](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/commit/12362e9)。DEBUG 固件，6 GiB 内存窗口，120 Hz。USB CDC-ACM 和 USB SSH 仅限 `dev`。
+
+B-221 使用上游 `042e974` 的框架适配和配套的 GOP/VBlank 回调。临时引导实测 NativeUfs 持久化桌面、GPU、三摄枚举和微距开关流。未纳入内存扩容和 B-220 微距优化。
+
+> 睡后插电仍可能无法充电。B-209 和 B-221 均验证过天气启动。自动恢复窗口和长时间运行仍待验证。请先备份，仅在测试设备上使用。
 
 ## 功能可用性
 
-以下汇总同一台设备的分项实测。完整桌面和外设基线为设备仓 [`6dcfe75`](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/commit/6dcfe75f86b07b0244fa11a1b9021d0955c69be9)，后续专项验证截至 [`88a410c`](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/commit/88a410cbdda511466cc20c1f9eeb80fcc07a5a2f)。最新内核未重跑全部项目。
+下表汇总同一台设备的分项实测。各项验证来自不同版本。
 
 | 模块 | 已通过实测 | 限制与待办 |
 | --- | --- | --- |
@@ -41,14 +45,25 @@
 | 音频与蓝牙 | 六路扬声器、内置麦克风、蓝牙配对、播放和唤醒重连 | 保留功放限幅。蓝牙语音音质欠佳，双向通话待测 |
 | Iris33 视频 | H.264 720p、HEVC 720p/1080p/4K 硬编硬解，空闲挂起和恢复 | 10-bit、VP9、Safari 和长播放待测 |
 | 传感器 | 环境光、加速度、重力、方向上报 | 霍尔联动待测。曾发生 ADSP 崩溃，已加失效检测，根因未定 |
-| USB-C | 原充不再误启 Host，双 C 线键盘能启动 Host | 键盘仍无灯、未枚举，不能输入。DP、USB DAC 未验收 |
-| 摄像头 | 尚未适配 | 先确认供电和模组型号 |
+| USB-C | USB 2.0 Host 已在 B-197 用双 Type-C 键盘验证供电、HID 枚举和实际输入，B-198 已纳入发布包 | DP 和 USB DAC 待测 |
+| 摄像头 | 后主摄 GC13A0、微距 SC202CS、前摄 GC13A2 通过内核虚拟 UVC 1.1 接入系统。B-221 三路枚举成功，微距预览和关流各一次 | B-221 未复测连续三摄切换。微距为定焦，近摄清晰度仍待改善 |
 
 ## 开发者构建教程
 
-目标是为已准备好 APFS 的测试机生成 **Android boot v4 `boot.img`**。首次安装、分区和系统恢复不在范围内。下方分步教程复现两个历史 `dev` 提交和配套 UEFI。设备仓旧版 [BUILD.md](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/blob/88a410cbdda511466cc20c1f9eeb80fcc07a5a2f/BUILD.md) 固定在 22 项包，本教程使用 23 项，勿混用打包步骤。
+请按[设备仓构建说明](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/blob/dev/BUILD.md)准备同名分支、匹配的 UEFI 和 23 项 addon，分别配置输入和输出目录。在工作区根目录执行以下命令。构建目标为 DEBUG 固件和 DEVELOPMENT XNU，页大小为 16 KiB。
 
-按[双版本说明](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/blob/main/BUILD.md)准备匹配的框架与设备分支，在工程根目录执行 `./build-tb520fu.sh main`。main 使用 RELEASE 固件，dev 使用 DEBUG 固件并保留 USB 调试。两版均沿用 DEVELOPMENT XNU 和 `CONFIG_XNU_ARM64_16K_PAGES=y`，新镜像尚未实机验证。
+```bash
+export TB520FU_CAMERA_DIR="$PWD/repos/proprietary_vendor_lenovo_TB520FU/proprietary/vendor/lib64/camera"
+export TB520FU_LIVE_DTB="$PWD/inputs/tb520fu/device-dump/live.dtb"
+./work/tb520fu/build-tb520fu.sh dev
+```
+
+相机输入须与实机匹配。B-221 双系统临时引导使用 `native-ufs-root=1` 和 `data-persist=2`，保留 120 Hz。请核对本地配置，旧配置可能仍限制天气启动。
+
+<details>
+<summary>历史复现 · 旧版 dev 的 23 项 addon 构建步骤</summary>
+
+以下步骤固定到旧版开发提交，包含当时的天气限制。请使用独立目录，勿将旧参数用于当前分支或发布包。
 
 ### 1. 固定源码版本
 
@@ -280,7 +295,9 @@ sha256sum "$IMG"
 printf '%s\n' "$IMG"
 ```
 
-**到此构建完成。** 如需实机测试，先备份并核对设备型号、序列号与镜像哈希。仅在支持临时引导、已有匹配系统的测试机上使用 `fastboot -s "$SERIAL" boot "$IMG"`，其中 `SERIAL` 为本人核对的目标序列号。Windows 端先将镜像复制到本地并复核哈希。临时引导仍可能写入 Data。禁止刷写或擦除分区，不要分享含个人数据的镜像。
+</details>
+
+**实机测试。** 如需实机测试，先备份并核对设备型号、序列号与镜像哈希。仅在支持临时引导、已有匹配系统的测试机上使用 `fastboot -s "$SERIAL" boot "$IMG"`，其中 `SERIAL` 为本人核对的目标序列号。Windows 端先将镜像复制到本地并复核哈希。临时引导仍可能写入 Data。禁止刷写或擦除分区，不要分享含个人数据的镜像。
 
 提交问题或 [PR](CONTRIBUTING.md) 时请附两仓提交号、面板、复现步骤和脱敏日志。框架说明见 [构建](docs/zh/building.md) 和 [移植](docs/zh/porting/index.md)。
 
