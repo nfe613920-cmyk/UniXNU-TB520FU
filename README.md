@@ -22,13 +22,17 @@
 
 The Lenovo Yoga Tab Plus / YOGA Pad Pro (`lapis`) boots from internal UFS to the macOS desktop. Tested on **SM8650 · Adreno 750v2 · Tianma 2944 × 1840 · 120 Hz**, build `26C5035r`. Other panels, firmware revisions and OS builds need separate validation.
 
-[Hardware support](#hardware-support) · [Developer build guide](#developer-build-guide) · [Framework dev](https://github.com/nfe613920-cmyk/UniXNU-TB520FU/tree/dev) · [Device drivers](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/tree/dev)
+[Hardware support](#hardware-support) · [Developer build guide](#developer-build-guide) · [Device repository · main](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/tree/main)
 
-> **Development build.** Connecting a charger after sleep can leave the battery uncharged overnight. Opening or restoring Weather can freeze the tablet. The test profile below blocks its launch. Back up your data and use a spare device.
+**main · B-222** pairs framework [4732fa2](https://github.com/nfe613920-cmyk/UniXNU-TB520FU/commit/4732fa2) with device [9f9f9ad](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/commit/9f9f9ad). This build uses RELEASE firmware, a 6 GiB memory window and 120 Hz output. USB CDC-ACM and SSH over USB are confined to `dev`.
+
+The B-222 release includes the single-OS Android boot v4 header fix, `LapisSlotSuccess` and USB 2.0 Host keyboard fixes. It includes the three-camera driver and updated GOP and VBlank callbacks.
+
+> Weather launched and quit three times on the temporary RELEASE boot. Session restore remains untested. Connecting power after sleep may leave the tablet uncharged. Back up first and use a test device.
 
 ## Hardware support
 
-These results span several runs on one tablet. Device revision [`6dcfe75`](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/commit/6dcfe75f86b07b0244fa11a1b9021d0955c69be9) was the integrated desktop baseline. Targeted checks continued through [`88a410c`](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/commit/88a410cbdda511466cc20c1f9eeb80fcc07a5a2f). Some features have yet to be retested on the latest kernel.
+These results combine targeted tests on one tablet across several revisions.
 
 | Area | Verified on hardware | Limits and open work |
 | --- | --- | --- |
@@ -39,14 +43,23 @@ These results span several runs on one tablet. Device revision [`6dcfe75`](https
 | Audio and Bluetooth | Six speaker channels, internal mic, Bluetooth pairing, playback and reconnect after wake | Keep amplifier limits. Voice quality is poor and two-way calls need testing |
 | Iris33 video | Hardware encode/decode for H.264 720p and HEVC 720p/1080p/4K, idle suspend/resume | 10-bit, VP9, Safari and extended playback unverified |
 | Sensors | Ambient light, acceleration, gravity and orientation reports | Hall events unverified. ADSP failure detection is in place, crash cause still open |
-| USB-C | Stock charger no longer starts Host. A USB-C keyboard starts Host | Keyboard stays dark and fails to enumerate. DP and USB DAC unverified |
-| Cameras | Unsupported | Identify modules and power rails first |
+| USB-C | A USB-C keyboard powered up, enumerated as HID and accepted typing in B-197. B-198 includes the fixes | DP and USB DAC unverified |
+| Cameras | B-222 temporary boot passed three-camera preview, switching and repeated shutdown | Macro sharpness and reliability across boots remain open |
 
 ## Developer build guide
 
-Build an **Android boot v4 `boot.img`** for a tablet with an existing APFS installation. Initial installation, partitioning and recovery are outside this guide. The historical walkthrough uses the two pinned `dev` revisions and UEFI below. The historical [BUILD.md](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/blob/88a410cbdda511466cc20c1f9eeb80fcc07a5a2f/BUILD.md) uses 22 entries. Follow the 23-entry packaging steps here throughout.
+Follow the [device build guide](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/blob/main/BUILD.md) to prepare matching branches, UEFI, the 23-entry addon and separate input configurations and output trees. Run the following from the workspace root. This builds RELEASE firmware with DEVELOPMENT XNU and 16 KiB pages.
 
-Use [matching framework and device branches](https://github.com/nfe613920-cmyk/UniXNU-tb520fu-device/blob/main/BUILD.md) and run `./build-tb520fu.sh main` from the workspace root. Main uses RELEASE firmware. Dev uses DEBUG firmware with USB debugging. Both use DEVELOPMENT XNU with `CONFIG_XNU_ARM64_16K_PAGES=y`. These builds still need hardware testing.
+```bash
+./work/tb520fu-main/build-tb520fu.sh main
+```
+
+Before release, use the device repository’s `scripts/verify-tb520fu-image.py` to check the RELEASE target, boot arguments and debug symbols. Validate the single-OS boot image and dual-boot ESP separately.
+
+<details>
+<summary>Historical walkthrough for the older dev build with 23 addon entries</summary>
+
+The steps below pin older development revisions and retain their Weather restriction. Use a separate directory. Keep these settings out of current builds and release packages.
 
 ### 1. Pin the sources
 
@@ -278,7 +291,9 @@ sha256sum "$IMG"
 printf '%s\n' "$IMG"
 ```
 
-**The build is complete.** For optional hardware testing, back up first and verify the model, serial and image hash. On a provisioned tablet supporting temporary boot, use `fastboot -s "$SERIAL" boot "$IMG"` with the verified target serial. On Windows, copy the image locally and verify its hash again. Temporary boot can still write to Data. Do not flash or erase partitions or share images containing personal data.
+</details>
+
+**Hardware tests.** For optional hardware testing, back up first and verify the model, serial and image hash. On a provisioned tablet supporting temporary boot, use `fastboot -s "$SERIAL" boot "$IMG"` with the verified target serial. On Windows, copy the image locally and verify its hash again. Temporary boot can still write to Data. Do not flash or erase partitions or share images containing personal data.
 
 Include both commit IDs, panel, reproduction steps and redacted logs in reports or [pull requests](CONTRIBUTING.md). See [Building](docs/building.md) and [Porting](docs/porting/index.md) for framework details.
 
